@@ -751,10 +751,10 @@ g) Modificación física sin autorización.`;
     currentY += splitMalUso.length * 4 + 2;
 
     // Tercer párrafo: En caso de robo con puntos
-    const roboText = `En caso de robo, el colaborador deberá presentar denuncia ante las autoridades:
-• Si la denuncia es presentada y el procesador del equipo tiene hasta 5 años de vigencia, el caso se analizará con el Departamento de Administración para determinar cómo se procederá con la reposición del equipo.
-• Si el procesador del equipo tiene más de 5 años de vigencia, la empresa asume el 100% del costo.
-• Si el usuario no presenta denuncia, el colaborador asume el 100% del costo de reposición.`;
+    const roboText = `En caso de robo, el colaborador deberá presentar la denuncia ante las autoridades. El caso se analizará junto con el Departamento Administrativo, según las circunstancias del robo, para definir la reposición del equipo y quién asume su costo:
+• Equipo con hasta 5 años de antigüedad y con denuncia: 50% colaborador y 50% empresa.
+• Equipo con más de 5 años de antigüedad: la empresa asume el 100%.
+• Sin denuncia: el colaborador asume el 100%.`;
 
     const splitRobo = doc.splitTextToSize(roboText, 180);
     
