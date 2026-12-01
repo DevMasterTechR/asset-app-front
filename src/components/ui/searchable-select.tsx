@@ -1,5 +1,6 @@
 import React from "react";
 import { cn } from "@/lib/utils";
+import { coincideBusqueda } from "@/lib/buscar";
 import {
   Select,
   SelectTrigger,
@@ -120,7 +121,7 @@ export default function SearchableSelect({
     // Si no hay onSearch, hacer búsqueda local
     if (!onSearchRef.current) {
       const filtered = options.filter(
-        (o) => o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q),
+        (o) => coincideBusqueda(q, [o.label, o.value]),
       );
       if (!areOptionsEqual(internalOptions, filtered)) {
         setInternalOptions(filtered);

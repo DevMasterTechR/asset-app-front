@@ -54,6 +54,7 @@ import { cn } from "@/lib/utils";
 
 import { CodigoPersona } from '@/components/CodigoPersona';
 import { codigoDePersona } from '@/lib/nombrePersona';
+import { coincideBusqueda } from '@/lib/buscar';
 const conditionVariantMap = {
   excellent: 'success' as const,
   good: 'default' as const,
@@ -977,14 +978,12 @@ export default function Assignments() {
     setDeleteDialogOpen(true);
   };
 
-  const term = searchTerm.toLowerCase();
-
   const filteredActive = assignments.filter((assignment) => {
     if (assignment.returnDate) return false;
     const assetCode = (assignment as any).asset?.assetCode?.toLowerCase() || assets.find(a => a.id === String(assignment.assetId))?.code?.toLowerCase() || '';
     const personName = (assignment as any).person ? `${(assignment as any).person.firstName} ${(assignment as any).person.lastName}`.toLowerCase() : (people.find(p => p.id === String(assignment.personId)) ? `${people.find(p => p.id === String(assignment.personId))!.firstName} ${people.find(p => p.id === String(assignment.personId))!.lastName}`.toLowerCase() : '');
     const codigoDePersona_ = codigoDePersona(people.find(p => p.id === String(assignment.personId)) || (assignment as any).person).toLowerCase();
-    return assetCode.includes(term) || personName.includes(term) || codigoDePersona_.includes(term);
+    return coincideBusqueda(searchTerm, [assetCode, personName, codigoDePersona_]);
   });
 
   const filteredHistory = assignments.filter((assignment) => {
@@ -992,7 +991,7 @@ export default function Assignments() {
     const assetCode = (assignment as any).asset?.assetCode?.toLowerCase() || assets.find(a => a.id === String(assignment.assetId))?.code?.toLowerCase() || '';
     const personName = (assignment as any).person ? `${(assignment as any).person.firstName} ${(assignment as any).person.lastName}`.toLowerCase() : (people.find(p => p.id === String(assignment.personId)) ? `${people.find(p => p.id === String(assignment.personId))!.firstName} ${people.find(p => p.id === String(assignment.personId))!.lastName}`.toLowerCase() : '');
     const codigoDePersona_ = codigoDePersona(people.find(p => p.id === String(assignment.personId)) || (assignment as any).person).toLowerCase();
-    return assetCode.includes(term) || personName.includes(term) || codigoDePersona_.includes(term);
+    return coincideBusqueda(searchTerm, [assetCode, personName, codigoDePersona_]);
   });
 
   const sort = useSort();

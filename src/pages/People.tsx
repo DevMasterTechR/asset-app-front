@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { codigoDePersona } from "@/lib/nombrePersona";
+import { coincideBusqueda } from "@/lib/buscar";
 import {
   Table,
   TableBody,
@@ -277,28 +278,23 @@ export default function People() {
     return role?.name || '-';
   };
 
+  // Nombre y apellido van juntos (`firstName lastName`) para que el nombre
+  // completo coincida; coincideBusqueda además acepta las palabras en
+  // cualquier orden y sin tildes.
   const filteredPeople = people.filter((person) => {
-    const search = searchTerm.toLowerCase().trim();
-    if (!search) return true;
-    const departmentName = departments.find(d => d.id === person.departmentId)?.name || '';
-    const roleName = roles.find(r => r.id === person.roleId)?.name || '';
-    const branchName = branches.find(b => b.id === person.branchId)?.name || '';
-    const statusKey = person.status || '';
-    const statusLabel = statusLabelMap[person.status] || '';
-
-    return (
-      (person.firstName || '').toLowerCase().includes(search) ||
-      (person.lastName || '').toLowerCase().includes(search) ||
-      (person.nationalId || '').toLowerCase().includes(search) ||
-      (person.username || '').toLowerCase().includes(search) ||
-      codigoDePersona(person).toLowerCase().includes(search) ||
-      (person.observation || '').toLowerCase().includes(search) ||
-      departmentName.toLowerCase().includes(search) ||
-      roleName.toLowerCase().includes(search) ||
-      branchName.toLowerCase().includes(search) ||
-      statusKey.toLowerCase().includes(search) ||
-      statusLabel.toLowerCase().includes(search)
-    );
+    if (!searchTerm.trim()) return true;
+    return coincideBusqueda(searchTerm, [
+      `${person.firstName || ''} ${person.lastName || ''}`,
+      person.nationalId,
+      person.username,
+      codigoDePersona(person),
+      person.observation,
+      departments.find(d => d.id === person.departmentId)?.name,
+      roles.find(r => r.id === person.roleId)?.name,
+      branches.find(b => b.id === person.branchId)?.name,
+      person.status,
+      statusLabelMap[person.status],
+    ]);
   });
 
   const sort = useSort();

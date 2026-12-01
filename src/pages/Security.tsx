@@ -46,6 +46,7 @@ import type { Assignment } from '@/data/mockDataExtended';
 
 import { CodigoPersona } from '@/components/CodigoPersona';
 import { codigoDePersona } from '@/lib/nombrePersona';
+import { coincideBusqueda } from '@/lib/buscar';
 // Función para convertir URLs de galería de Imgur a URLs directas de imagen
 const convertImgurUrl = (url: string): string => {
   if (!url) return url;
@@ -191,14 +192,13 @@ function SecurityPage() {
   };
 
   const filteredDevices = devices.filter((device) => {
-    const search = searchTerm.toLowerCase();
-    return (
-      device.assetCode.toLowerCase().includes(search) ||
-      device.brand?.toLowerCase().includes(search) ||
-      device.model?.toLowerCase().includes(search) ||
-      device.serialNumber?.toLowerCase().includes(search) ||
-      (device.attributesJson as any)?.location?.toLowerCase().includes(search)
-    );
+    return coincideBusqueda(searchTerm, [
+      device.assetCode,
+      device.brand,
+      device.model,
+      device.serialNumber,
+      (device.attributesJson as any)?.location,
+    ]);
   });
 
   const filteredAssignments = securityAssignments.filter((assignment) => {
@@ -206,11 +206,11 @@ function SecurityPage() {
     const matchesView = assignmentViewMode === 'active' ? !hasReturn : hasReturn;
     const device = devices.find(d => String(d.id) === String(assignment.assetId));
     const person = people.find(p => p.id === assignment.personId);
-    const search = assignmentSearchTerm.toLowerCase();
-    const matchesSearch = search === '' ||
-      (device?.assetCode?.toLowerCase().includes(search)) ||
-      (`${person?.firstName || ''} ${person?.lastName || ''}`.toLowerCase().includes(search)) ||
-      codigoDePersona(person).toLowerCase().includes(search);
+    const matchesSearch = coincideBusqueda(assignmentSearchTerm, [
+      device?.assetCode,
+      `${person?.firstName || ''} ${person?.lastName || ''}`,
+      codigoDePersona(person),
+    ]);
     return matchesView && matchesSearch;
   });
 

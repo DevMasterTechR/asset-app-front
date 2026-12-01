@@ -38,6 +38,7 @@ import autoTable from 'jspdf-autotable';
 import CredentialFormModal from '@/components/CredentialFormModal';
 import DeleteConfirmationModal from '@/components/DeleteConfirmationModal';
 import Pagination, { DEFAULT_PAGE_SIZE } from '@/components/Pagination';
+import { coincideBusqueda } from '@/lib/buscar';
 
 const systemColorMap = {
   erp: 'default' as const,
@@ -544,7 +545,7 @@ function CredentialsPage() {
                         </div>
                         <SelectItem value="all">Todas las personas</SelectItem>
                         {people
-                          .filter((p) => `${p.firstName} ${p.lastName}`.toLowerCase().includes(personFilterSearch.toLowerCase()))
+                          .filter((p) => coincideBusqueda(personFilterSearch, [`${p.firstName} ${p.lastName}`]))
                           .map((p) => (
                           <SelectItem key={p.id} value={String(p.id)}>
                             {p.firstName} {p.lastName}

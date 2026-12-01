@@ -44,6 +44,7 @@ import Pagination, { DEFAULT_PAGE_SIZE } from "@/components/Pagination";
 
 import { CodigoPersona } from "@/components/CodigoPersona";
 import { codigoDePersona } from "@/lib/nombrePersona";
+import { coincideBusqueda } from "@/lib/buscar";
 const conditionVariantMap = {
   excellent: "success" as const,
   good: "default" as const,
@@ -160,7 +161,6 @@ export default function Loans() {
 
   // Filtrar búsqueda
   const filteredActive = activeLoan.filter((loan) => {
-    const searchLower = searchTerm.toLowerCase();
     const assetCode = loan.asset?.assetCode || "";
     const assetName = `${loan.asset?.brand || ""} ${loan.asset?.model || ""}`
       .toLowerCase()
@@ -170,16 +170,15 @@ export default function Loans() {
         .toLowerCase()
         .trim();
 
-    return (
-      assetCode.toLowerCase().includes(searchLower) ||
-      assetName.includes(searchLower) ||
-      personName.includes(searchLower) ||
-      codigoDePersona(people.find((p) => p.id === String(loan.personId)) || loan.person).toLowerCase().includes(searchLower)
-    );
+    return coincideBusqueda(searchTerm, [
+      assetCode,
+      assetName,
+      personName,
+      codigoDePersona(people.find((p) => p.id === String(loan.personId)) || loan.person),
+    ]);
   });
 
   const filteredHistory = historyLoans.filter((loan) => {
-    const searchLower = searchTerm.toLowerCase();
     const assetCode = loan.asset?.assetCode || "";
     const assetName = `${loan.asset?.brand || ""} ${loan.asset?.model || ""}`
       .toLowerCase()
@@ -189,12 +188,12 @@ export default function Loans() {
         .toLowerCase()
         .trim();
 
-    return (
-      assetCode.toLowerCase().includes(searchLower) ||
-      assetName.includes(searchLower) ||
-      personName.includes(searchLower) ||
-      codigoDePersona(people.find((p) => p.id === String(loan.personId)) || loan.person).toLowerCase().includes(searchLower)
-    );
+    return coincideBusqueda(searchTerm, [
+      assetCode,
+      assetName,
+      personName,
+      codigoDePersona(people.find((p) => p.id === String(loan.personId)) || loan.person),
+    ]);
   });
 
   // Paginación
