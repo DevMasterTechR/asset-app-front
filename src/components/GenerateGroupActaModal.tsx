@@ -491,7 +491,7 @@ const GenerateGroupActaModal = ({
     doc.text(splitMalUso, 15, currentY);
     currentY += splitMalUso.length * 4 + 2;
 
-    const roboText = `En caso de robo, el colaborador deberá presentar denuncia ante las autoridades:\n• Si la denuncia es presentada y el procesador del equipo tiene hasta 5 años de vigencia, el costo de reposición será 50% colaborador y 50% empresa.\n• Si el procesador del equipo tiene más de 5 años de vigencia, la empresa asume el 100% del costo.\n• Si el usuario no presenta denuncia, el colaborador asume el 100% del costo de reposición.`;
+    const roboText = `En caso de robo, el colaborador deberá presentar denuncia ante las autoridades:\n• Si la denuncia es presentada y el procesador del equipo tiene hasta 5 años de vigencia, el caso se analizará con el Departamento de Administración para determinar cómo se procederá con la reposición del equipo.\n• Si el procesador del equipo tiene más de 5 años de vigencia, la empresa asume el 100% del costo.\n• Si el usuario no presenta denuncia, el colaborador asume el 100% del costo de reposición.`;
     const splitRobo = doc.splitTextToSize(roboText, 180);
     if (currentY + splitRobo.length * 4 > pageHeight - 30) {
       doc.addPage();

@@ -752,7 +752,7 @@ g) Modificación física sin autorización.`;
 
     // Tercer párrafo: En caso de robo con puntos
     const roboText = `En caso de robo, el colaborador deberá presentar denuncia ante las autoridades:
-• Si la denuncia es presentada y el procesador del equipo tiene hasta 5 años de vigencia, el costo de reposición será 50% colaborador y 50% empresa.
+• Si la denuncia es presentada y el procesador del equipo tiene hasta 5 años de vigencia, el caso se analizará con el Departamento de Administración para determinar cómo se procederá con la reposición del equipo.
 • Si el procesador del equipo tiene más de 5 años de vigencia, la empresa asume el 100% del costo.
 • Si el usuario no presenta denuncia, el colaborador asume el 100% del costo de reposición.`;
 
