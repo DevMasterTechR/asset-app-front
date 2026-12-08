@@ -90,6 +90,13 @@ export const assignmentsApi = {
     return data.map(mapBackendToFrontend)
   },
 
+  async getByPerson(personId: string | number): Promise<Assignment[]> {
+    const res = await apiFetch(`/assignment-history/person/${personId}`, { method: 'GET' })
+    await handleApiError(res)
+    const data = await res.json()
+    return data.map(mapBackendToFrontend)
+  },
+
   async getMyAssignments(): Promise<Assignment[]> {
     const res = await apiFetch('/assignment-history/user/my-assignments', { method: 'GET' })
     await handleApiError(res)

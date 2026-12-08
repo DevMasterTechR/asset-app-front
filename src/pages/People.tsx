@@ -26,7 +26,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Search, Plus, Pencil, Trash2, Download } from "lucide-react";
+import { Search, Plus, Pencil, Trash2, Download, History } from "lucide-react";
+import { assignmentsApi } from "@/api/assignments";
 import { type Person } from "@/data/mockDataExtended";
 import { peopleApi, type CreatePersonDto } from "@/api/people";
 import * as catalogsApi from "@/api/catalogs";
@@ -83,6 +84,24 @@ export default function People() {
       }
       setTiLoading(false);
     };
+    // Historial de equipos de la persona (asignación y devolución)
+    const [histOpen, setHistOpen] = useState(false);
+    const [histPerson, setHistPerson] = useState<Person | null>(null);
+    const [histRows, setHistRows] = useState<any[]>([]);
+    const [histLoading, setHistLoading] = useState(false);
+    const openHistory = async (person: Person) => {
+      setHistPerson(person);
+      setHistRows([]);
+      setHistOpen(true);
+      setHistLoading(true);
+      try {
+        setHistRows(await assignmentsApi.getByPerson(person.id));
+      } catch {
+        setHistRows([]);
+      }
+      setHistLoading(false);
+    };
+    const fmtFecha = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('es-EC') : '');
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [people, setPeople] = useState<Person[]>([]);
@@ -448,6 +467,15 @@ export default function People() {
                           variant="ghost"
                           size="sm"
                           className="h-8 w-8 p-0"
+                          title="Historial de equipos"
+                          onClick={() => openHistory(person)}
+                        >
+                          <History className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0"
                           onClick={() => openEditModal(person)}
                         >
                           <Pencil className="h-4 w-4" />
@@ -514,6 +542,49 @@ export default function People() {
               <DevicesTable devices={tiDevices} showCode={true} />
             ) : (
               <div className="text-center py-8 text-muted-foreground">No hay dispositivos T.I. asignados.</div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal de historial de equipos */}
+      {histOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40" onClick={() => setHistOpen(false)}>
+          <div className="bg-white rounded-lg shadow-lg max-w-4xl w-full p-6 relative max-h-[85vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
+            <button className="absolute top-2 right-3 text-gray-500 hover:text-gray-700 text-xl" onClick={() => setHistOpen(false)} aria-label="Cerrar">×</button>
+            <h2 className="text-xl font-bold mb-1">Historial de equipos</h2>
+            <p className="mb-4 text-muted-foreground">{histPerson?.firstName} {histPerson?.lastName}</p>
+            {histLoading ? (
+              <div className="text-center py-8">Cargando historial...</div>
+            ) : histRows.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">Esta persona no ha tenido equipos asignados.</div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Código</TableHead>
+                    <TableHead>Tipo</TableHead>
+                    <TableHead>Marca / Modelo</TableHead>
+                    <TableHead>Serie</TableHead>
+                    <TableHead>Asignado</TableHead>
+                    <TableHead>Finalizado</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {histRows.map((h: any) => (
+                    <TableRow key={h.id}>
+                      <TableCell className="font-mono text-sm">{h.asset?.assetCode || '-'}</TableCell>
+                      <TableCell className="text-sm">{h.asset?.assetType || '-'}</TableCell>
+                      <TableCell className="text-sm">{[h.asset?.brand, h.asset?.model].filter(Boolean).join(' ') || '-'}</TableCell>
+                      <TableCell className="font-mono text-xs">{h.asset?.serialNumber || '-'}</TableCell>
+                      <TableCell className="text-sm">{fmtFecha(h.assignmentDate)}</TableCell>
+                      <TableCell className="text-sm">
+                        {h.returnDate ? fmtFecha(h.returnDate) : <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">En uso</Badge>}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             )}
           </div>
         </div>
