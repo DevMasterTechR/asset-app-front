@@ -118,6 +118,22 @@ const deviceTypes = [
   { value: 'lector-codigos', label: 'Lector de Códigos de Barras' },
 ];
 
+// Operadoras moviles de Ecuador. Desde dic-2026 Movistar y Tuenti pasaron a
+// ser TIGO: solo quedan estas tres. Lo que llegue escrito con el nombre viejo
+// (un dato cargado antes, un chip que todavia anuncia "Movistar") se muestra
+// ya como TIGO, y al guardar queda asi.
+const OPERADORAS = ['TIGO', 'CLARO', 'CNT'] as const;
+type Operadora = (typeof OPERADORAS)[number];
+
+const normalizarOperadora = (valor: string): string => {
+  const v = valor.trim().toUpperCase();
+  if (!v) return '';
+  if (/MOVISTAR|TUENTI|OTECEL|TIGO/.test(v)) return 'TIGO';
+  if (v.includes('CLARO')) return 'CLARO';
+  if (v.includes('CNT')) return 'CNT';
+  return valor.trim();
+};
+
 const statusOptions: Array<{ value: DeviceStatus; label: string }> = [
   { value: 'available', label: 'Disponible' },
   { value: 'maintenance', label: 'Mantenimiento' },
@@ -488,7 +504,7 @@ export default function DeviceFormModal({
     const operadoras = partir(getAttrValue('operator'));
     return [0, 1].map(i => ({
       numero: numeros[i] ?? '',
-      operadora: operadoras[i] === '—' ? '' : (operadoras[i] ?? ''),
+      operadora: operadoras[i] === '—' ? '' : normalizarOperadora(operadoras[i] ?? ''),
     }));
   };
 
@@ -826,11 +842,22 @@ export default function DeviceFormModal({
                         <Label className="text-xs uppercase tracking-wide text-muted-foreground">
                           {i === 0 ? 'Primera línea' : 'Segunda línea (opcional)'}
                         </Label>
-                        <Input
+                        <select
+                          className="w-full border rounded px-2 py-1"
+                          aria-label={i === 0 ? 'Operadora de la primera línea' : 'Operadora de la segunda línea'}
                           value={linea.operadora}
                           onChange={e => setLineaChip(i, 'operadora', e.target.value)}
-                          placeholder="Operadora: Movistar, Claro..."
-                        />
+                        >
+                          <option value="">Operadora</option>
+                          {OPERADORAS.map(op => (
+                            <option key={op} value={op}>{op}</option>
+                          ))}
+                          {/* Un valor viejo que no es ninguna de las tres se
+                              muestra tal cual para no borrarlo en silencio. */}
+                          {linea.operadora && !OPERADORAS.includes(linea.operadora as Operadora) && (
+                            <option value={linea.operadora}>{linea.operadora}</option>
+                          )}
+                        </select>
                         <Input
                           value={linea.numero}
                           onChange={e => setLineaChip(i, 'numero', e.target.value)}
