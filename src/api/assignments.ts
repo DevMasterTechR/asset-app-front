@@ -38,6 +38,30 @@ export interface UpdateAssignmentDto extends Partial<CreateAssignmentDto> {
   actaRecepcionFirmadaAt?: string
 }
 
+export interface PersonaCorta {
+  id: number
+  nombre: string
+  codigo: string | null
+  desde: string | null
+}
+
+export type FilaHistorialPersona = ReturnType<typeof mapBackendToFrontend> & {
+  usoActual: {
+    estado: 'propio' | 'compartido' | 'otra_persona' | 'disponible' | 'prestado' | 'mantenimiento' | 'ti' | 'baja'
+    personas: PersonaCorta[]
+    fecha?: string | null
+    motivo?: string | null
+  } | null
+  siguiente: PersonaCorta | null
+  lineas: {
+    periodos: { numeros: string[]; operadoras: string[]; desde: string | null; hasta: string | null }[]
+    // El registro de números empieza aquí: lo anterior no se sabe.
+    registroDesde: string | null
+    // Solo cuando no hay ningún registro del periodo: lo que tiene el equipo hoy.
+    hoy: { numeros: string[]; operadoras: string[] } | null
+  } | null
+}
+
 const mapBackendToFrontend = (b: any): Assignment & { asset?: any; person?: any; branch?: any; actaStatus?: string; actaFirmadaAt?: string; actaRecepcionStatus?: string; actaRecepcionFirmadaAt?: string } => {
   return {
     id: String(b.id),
@@ -90,11 +114,18 @@ export const assignmentsApi = {
     return data.map(mapBackendToFrontend)
   },
 
-  async getByPerson(personId: string | number): Promise<Assignment[]> {
+  // Historial de la pantalla Personas: cada fila trae además quién tiene hoy
+  // el equipo, a quién pasó después y qué número(s) tenía en ese periodo.
+  async getByPerson(personId: string | number): Promise<FilaHistorialPersona[]> {
     const res = await apiFetch(`/assignment-history/person/${personId}`, { method: 'GET' })
     await handleApiError(res)
     const data = await res.json()
-    return data.map(mapBackendToFrontend)
+    return data.map((b: any) => ({
+      ...mapBackendToFrontend(b),
+      usoActual: b.usoActual ?? null,
+      siguiente: b.siguiente ?? null,
+      lineas: b.lineas ?? null,
+    }))
   },
 
   async getMyAssignments(): Promise<Assignment[]> {

@@ -27,7 +27,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Search, Plus, Pencil, Trash2, Download, History } from "lucide-react";
-import { assignmentsApi } from "@/api/assignments";
+import { assignmentsApi, type FilaHistorialPersona } from "@/api/assignments";
 import { type Person } from "@/data/mockDataExtended";
 import { peopleApi, type CreatePersonDto } from "@/api/people";
 import * as catalogsApi from "@/api/catalogs";
@@ -56,6 +56,131 @@ const statusLabelMap = {
   inactive: 'Inactivo',
   suspended: 'Suspendido',
 };
+
+const fechaCorta = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('es-EC') : '');
+
+// Historial de equipos: quién tiene HOY el equipo de esa fila. Si esta
+// persona lo devolvió, se ve a quién le llegó (y, si cambió de manos más de
+// una vez, a quién pasó primero).
+function CeldaUsoActual({ fila }: { fila: FilaHistorialPersona }) {
+  const uso = fila.usoActual;
+  if (!uso) return <span className="text-muted-foreground">-</span>;
+  const enUso = new Set(uso.personas.map((p) => p.id));
+  const despues =
+    fila.siguiente && !enUso.has(fila.siguiente.id) ? (
+      <div className="text-[11px] text-muted-foreground mt-0.5">
+        Después pasó a {fila.siguiente.nombre} ({fechaCorta(fila.siguiente.desde)})
+      </div>
+    ) : null;
+  const personas = uso.personas.map((p) => (
+    <div key={p.id}>
+      <div className="text-sm font-medium leading-tight">{p.nombre}</div>
+      <div className="text-[11px] text-muted-foreground">
+        {[p.codigo ? `Cód. ${p.codigo}` : '', p.desde ? `desde ${fechaCorta(p.desde)}` : ''].filter(Boolean).join(' · ')}
+      </div>
+    </div>
+  ));
+  const insignia = (texto: string, clases: string) => (
+    <Badge variant="outline" className={clases}>{texto}</Badge>
+  );
+  switch (uso.estado) {
+    case 'propio':
+      return insignia('Propio', 'bg-green-50 text-green-700 border-green-200');
+    case 'compartido':
+      return (
+        <div>
+          {insignia('Propio', 'bg-green-50 text-green-700 border-green-200')}
+          <div className="text-[11px] text-muted-foreground mt-1">Compartido con:</div>
+          {personas}
+        </div>
+      );
+    case 'otra_persona':
+      return (
+        <div className="space-y-1">
+          {personas.length ? personas : <span className="text-sm">Otra persona</span>}
+          {despues}
+        </div>
+      );
+    case 'prestado':
+      return (
+        <div className="space-y-1">
+          {insignia('En préstamo', 'bg-amber-50 text-amber-700 border-amber-200')}
+          {personas}
+          {despues}
+        </div>
+      );
+    case 'mantenimiento':
+      return <div>{insignia('En mantenimiento', 'bg-amber-50 text-amber-700 border-amber-200')}{despues}</div>;
+    case 'ti':
+      return <div>{insignia('En T.I.', 'bg-blue-50 text-blue-700 border-blue-200')}{despues}</div>;
+    case 'baja':
+      return (
+        <div title={uso.motivo || undefined}>
+          {insignia('Dado de baja', 'bg-red-50 text-red-700 border-red-200')}
+          {uso.fecha && <div className="text-[11px] text-muted-foreground mt-0.5">{fechaCorta(uso.fecha)}</div>}
+          {despues}
+        </div>
+      );
+    default:
+      return <div>{insignia('Libre en bodega', 'bg-gray-50 text-gray-600 border-gray-200')}{despues}</div>;
+  }
+}
+
+// Número(s) de chip que tenía el equipo MIENTRAS esta persona lo usó. Dual
+// SIM = dos números a la vez; si cambió de número en el periodo se ve cada
+// uno con su fecha.
+function CeldaNumeros({ fila }: { fila: FilaHistorialPersona }) {
+  const l = fila.lineas;
+  if (!l) return <span className="text-muted-foreground">-</span>;
+  const numeros = (nums: string[], ops: string[]) =>
+    nums.length === 0 ? (
+      <span className="text-xs text-muted-foreground">Sin chip</span>
+    ) : (
+      nums.map((n, k) => (
+        <div key={k} className="font-mono text-xs whitespace-nowrap">
+          {n}
+          {ops[k] && <span className="ml-1 font-sans text-muted-foreground">· {ops[k]}</span>}
+        </div>
+      ))
+    );
+  if (l.periodos.length === 0) {
+    return (
+      <div className="text-[11px] text-muted-foreground">
+        <div className="italic">Sin registro de esa fecha</div>
+        {l.hoy && l.hoy.numeros.length > 0 && (
+          <div className="mt-0.5">
+            Hoy tiene:
+            {numeros(l.hoy.numeros, l.hoy.operadoras)}
+          </div>
+        )}
+      </div>
+    );
+  }
+  const varios = l.periodos.length > 1;
+  const ultimo = l.periodos.length - 1;
+  return (
+    <div className="space-y-1">
+      {l.periodos.map((p, i) => (
+        <div key={i}>
+          {varios && (
+            <div className="text-[11px] text-muted-foreground">
+              {i === 0
+                ? `hasta ${fechaCorta(p.hasta)}`
+                : i === ultimo
+                  ? `desde ${fechaCorta(p.desde)}`
+                  : `${fechaCorta(p.desde)} – ${fechaCorta(p.hasta)}`}
+            </div>
+          )}
+          {numeros(p.numeros, p.operadoras)}
+        </div>
+      ))}
+      {/* Solo en lo ya devuelto: de lo que sigue en uso importa el número de hoy. */}
+      {l.registroDesde && fila.returnDate && (
+        <div className="text-[11px] italic text-muted-foreground">registro desde {fechaCorta(l.registroDesde)}</div>
+      )}
+    </div>
+  );
+}
 
 export default function People() {
     // Estado para modal de dispositivos T.I.
@@ -87,7 +212,7 @@ export default function People() {
     // Historial de equipos de la persona (asignación y devolución)
     const [histOpen, setHistOpen] = useState(false);
     const [histPerson, setHistPerson] = useState<Person | null>(null);
-    const [histRows, setHistRows] = useState<any[]>([]);
+    const [histRows, setHistRows] = useState<FilaHistorialPersona[]>([]);
     const [histLoading, setHistLoading] = useState(false);
     const openHistory = async (person: Person) => {
       setHistPerson(person);
@@ -550,7 +675,7 @@ export default function People() {
       {/* Modal de historial de equipos */}
       {histOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40" onClick={() => setHistOpen(false)}>
-          <div className="bg-white rounded-lg shadow-lg max-w-4xl w-full p-6 relative max-h-[85vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-lg shadow-lg max-w-6xl w-full p-6 relative max-h-[85vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
             <button className="absolute top-2 right-3 text-gray-500 hover:text-gray-700 text-xl" onClick={() => setHistOpen(false)} aria-label="Cerrar">×</button>
             <h2 className="text-xl font-bold mb-1">Historial de equipos</h2>
             <p className="mb-4 text-muted-foreground">{histPerson?.firstName} {histPerson?.lastName}</p>
@@ -566,21 +691,27 @@ export default function People() {
                     <TableHead>Tipo</TableHead>
                     <TableHead>Marca / Modelo</TableHead>
                     <TableHead>Serie</TableHead>
+                    {histRows.some((h) => h.lineas) && <TableHead>Número(s)</TableHead>}
                     <TableHead>Asignado</TableHead>
                     <TableHead>Finalizado</TableHead>
+                    <TableHead>Ahora lo tiene</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {histRows.map((h: any) => (
-                    <TableRow key={h.id}>
+                  {histRows.map((h) => (
+                    <TableRow key={h.id} className="align-top">
                       <TableCell className="font-mono text-sm">{h.asset?.assetCode || '-'}</TableCell>
                       <TableCell className="text-sm">{h.asset?.assetType || '-'}</TableCell>
                       <TableCell className="text-sm">{[h.asset?.brand, h.asset?.model].filter(Boolean).join(' ') || '-'}</TableCell>
                       <TableCell className="font-mono text-xs">{h.asset?.serialNumber || '-'}</TableCell>
+                      {histRows.some((r) => r.lineas) && (
+                        <TableCell><CeldaNumeros fila={h} /></TableCell>
+                      )}
                       <TableCell className="text-sm">{fmtFecha(h.assignmentDate)}</TableCell>
                       <TableCell className="text-sm">
                         {h.returnDate ? fmtFecha(h.returnDate) : <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">En uso</Badge>}
                       </TableCell>
+                      <TableCell><CeldaUsoActual fila={h} /></TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
