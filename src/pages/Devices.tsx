@@ -734,7 +734,12 @@ function DevicesPage() {
 
       {previewOpen && (
         <PreviewDevicesReportModal
-          devices={devices}
+          // El reporte imprime `assignedTo` (el nombre); el equipo solo trae
+          // `assignedPersonId`, así que se traduce igual que en la tabla.
+          devices={devices.map(d => ({
+            ...d,
+            assignedTo: d.assignedPersonId ? getPersonName(d.assignedPersonId) : undefined,
+          }))}
           branches={branches}
           onClose={() => setPreviewOpen(false)}
           toast={toast}
