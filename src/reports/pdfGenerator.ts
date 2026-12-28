@@ -95,6 +95,7 @@ export const generateDeviceReportPDF = async (
 	filterType?: string,
 	filterStatus?: string,
 	filterBranch?: string,
+	filterModel?: string,
 	onProgress?: (progress: number) => void
 ) => {
 	const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
@@ -115,7 +116,7 @@ export const generateDeviceReportPDF = async (
 	/* --------------------- TÍTULOS ---------------------- */
 	doc.setFillColor(41, 128, 185);
 	doc.rect(margin, y, pageWidth - 2 * margin, 18, 'F');
-  
+
 	doc.setFont('helvetica', 'bold');
 	doc.setFontSize(16);
 	doc.setTextColor(255, 255, 255);
@@ -135,12 +136,13 @@ export const generateDeviceReportPDF = async (
 	y += 4;
 
 	// Mostrar filtros aplicados
-	if (filterType || filterStatus || filterBranch) {
+	if (filterType || filterModel || filterStatus || filterBranch) {
 		doc.setFontSize(8);
 		doc.setFont('helvetica', 'italic');
 		let filterText = 'Filtros: ';
 		const filters = [];
 		if (filterType) filters.push(`Tipo: ${filterType}`);
+		if (filterModel) filters.push(`Modelo: ${filterModel}`);
 		if (filterStatus) filters.push(`Estado: ${filterStatus}`);
 		if (filterBranch) filters.push(`Sucursal: ${filterBranch}`);
 		filterText += filters.join(' | ');

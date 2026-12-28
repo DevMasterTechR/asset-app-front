@@ -31,6 +31,8 @@ const statusLabelMap = {
   ti: 'T.I.',
 };
 
+const modelKey = (model: string) => model.trim().replace(/\s+/g, ' ').toLowerCase();
+
 interface Device {
   id: number;
   assetCode: string;
@@ -58,16 +60,45 @@ export default function PreviewDevicesReportModal({
   const [filterType, setFilterType] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterBranch, setFilterBranch] = useState<string>('all');
+  const [filterModel, setFilterModel] = useState<string>('all');
   const [isGenerating, setIsGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
 
   const deviceTypes = [...new Set(devices.map(d => d.assetType))];
+
+  // Modelos del tipo elegido (o de todos si no hay tipo). Se agrupan sin
+  // distinguir mayúsculas ni espacios sobrantes, con cuántos equipos hay.
+  const modelOptions = (() => {
+    const porClave = new Map<string, { label: string; count: number }>();
+    devices
+      .filter(d => filterType === 'all' || d.assetType === filterType)
+      .forEach(d => {
+        const label = (d.model || '').trim();
+        if (!label) return;
+        const clave = modelKey(label);
+        const actual = porClave.get(clave);
+        if (actual) actual.count++;
+        else porClave.set(clave, { label, count: 1 });
+      });
+    return [...porClave.entries()]
+      .map(([value, { label, count }]) => ({ value, label, count }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'es', { sensitivity: 'base' }));
+  })();
+
+  // Al cambiar de tipo, el modelo elegido puede no existir en el tipo nuevo.
+  const handleTypeChange = (value: string) => {
+    setFilterType(value);
+    setFilterModel('all');
+  };
 
   const getFilteredData = () => {
     let filtered = [...devices];
 
     if (filterType !== 'all') {
       filtered = filtered.filter(d => d.assetType === filterType);
+    }
+    if (filterModel !== 'all') {
+      filtered = filtered.filter(d => modelKey(d.model || '') === filterModel);
     }
     if (filterStatus !== 'all') {
       filtered = filtered.filter(d => d.status === filterStatus);
@@ -100,6 +131,7 @@ export default function PreviewDevicesReportModal({
         filterType !== 'all' ? filterType : undefined,
         filterStatus !== 'all' ? statusLabelMap[filterStatus as keyof typeof statusLabelMap] : undefined,
         filterBranch !== 'all' ? filterBranch : undefined,
+        filterModel !== 'all' ? modelOptions.find(m => m.value === filterModel)?.label : undefined,
         (p) => setProgress(Math.round(p * 100))
       );
 
@@ -147,10 +179,10 @@ export default function PreviewDevicesReportModal({
               </svg>
               Filtros del Reporte
             </h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div>
                 <label className="text-xs font-semibold text-blue-900 mb-2 block">Tipo</label>
-                <Select value={filterType} onValueChange={setFilterType}>
+                <Select value={filterType} onValueChange={handleTypeChange}>
                   <SelectTrigger className="bg-white">
                     <SelectValue placeholder="Todos los tipos" />
                   </SelectTrigger>
@@ -158,6 +190,20 @@ export default function PreviewDevicesReportModal({
                     <SelectItem value="all">Todos los tipos</SelectItem>
                     {deviceTypes.map(type => (
                       <SelectItem key={type} value={type}>{type}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-blue-900 mb-2 block">Modelo</label>
+                <Select value={filterModel} onValueChange={setFilterModel}>
+                  <SelectTrigger className="bg-white">
+                    <SelectValue placeholder="Todos los modelos" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todos los modelos</SelectItem>
+                    {modelOptions.map(m => (
+                      <SelectItem key={m.value} value={m.value}>{m.label} ({m.count})</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
